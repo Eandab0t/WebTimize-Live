@@ -174,12 +174,14 @@ Verified on 2026-10-30 at 596×900, 1440×900, and 1600×1000 on the homepage an
 npm test
 ```
 
-96 tests, no dependencies. They cover settings normalization and migration, profile and index
-validation, deterministic DNR rule generation (including >100 rules, multi-domain scoping and the
-rule cap), the service worker's profile loading and serialized rule sync, the content script's
-apply/remove cycles and failure paths (run in a VM against a fake extension API), CSS composition,
-presentation strings, profile lint, popup status/label markup, build output and manifest generation,
-the browser adapter, and the manifest/permission coverage of every indexed domain.
+`npm test` must report zero failures; the latest recorded run (2026-11-20) reported **96 tests, 96
+passed, 0 failed**, with no dependencies. They cover settings normalization and migration, profile
+and index validation, deterministic DNR rule generation (including >100 rules, multi-domain scoping
+and the rule cap), the service worker's profile loading and serialized rule sync, the content
+script's apply/remove cycles and failure paths (run in a VM against a fake extension API), CSS
+composition, presentation strings, profile lint, popup status/label markup, build output and
+manifest generation, the browser adapter, and the manifest/permission coverage of every indexed
+domain.
 
 ### Real browsers
 

@@ -22,17 +22,19 @@ settings persistence and the multi-profile architecture probe.
 
 ## Post-validation hardening (2026-11-06)
 
-The follow-up audit added **88 dependency-free tests** (82 before) covering multi-domain DNR
-scoping, unrelated storage events, exception clearing, relative CSS resources, domain-label
-validation and manifest coverage of indexed profile domains. The options page was exercised in
-real Chrome: enabling a site with an existing exception now removes the exception and leaves a
-sparse settings object; initial controls are disabled until the async load completes.
+The follow-up audit added the tests that brought the dependency-free suite to **88 tests** (82
+before), covering multi-domain DNR scoping, unrelated storage events, exception clearing,
+relative CSS resources, domain-label validation and manifest coverage of indexed profile domains.
+The options page was exercised in real Chrome: enabling a site with an existing exception now
+removes the exception and leaves a sparse settings object; initial controls are disabled until the
+async load completes.
 
 After the fixes, `npm run browser:readiness` passed all nine checks again on Chrome
 157.0.8103.39: extension loaded, stylesheet applied, setting reached the page, disable removed it,
 re-enable restored it, and the MV3 worker restarted. The suite had **90 tests at that 0.2.0 checkpoint**, including
-popup status/label markup checks; the current 0.3.0 baseline is **96 tests**. A 2026-11-07 readiness rerun after that markup change also
-passed 9/9 on the same Chrome build. `npm run browser:options` also passed: the
+popup status/label markup checks. The current 0.3.0 baseline is **96 tests**; `npm test` must report
+zero failures, and the latest recorded run (2026-11-20) reported 96 tests, 96 passed, 0 failed. A
+2026-11-07 readiness rerun after that markup change also passed 9/9 on the same Chrome build. `npm run browser:options` also passed: the
 options page loaded enabled controls and clicking the site switch on an excepted site cleared the
 exception without adding a per-site override. The local-only evidence is
 `__development/experiments/browser-options/options.json`. This confirms the existing browser behavior still
