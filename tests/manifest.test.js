@@ -17,6 +17,53 @@ test("manifest is MV3 with a narrow host footprint", () => {
   assert.ok(manifest.permissions.includes("declarativeNetRequest"));
 });
 
+// Each pinned entry is justified by a real consumer, not copied from manifest.json, so widening
+// `permissions`, `host_permissions` or a content-script match fails here and names the new entry:
+//   storage                src/shared/settings.js:171,180,191 (chrome.storage.sync get/set); change
+//                          listeners at src/content/content.js:108, src/options/options.js:268,
+//                          src/popup/popup.js:185
+//   activeTab              src/popup/popup.js:205-215 reads the active tab's URL to label the site
+//                          and skip extension pages; it is user-gesture scoped, unlike "tabs"
+//   declarativeNetRequest  src/background/service-worker.js:64-77 (getDynamicRules/
+//                          updateDynamicRules through src/shared/browser-api.js:43-45)
+//   host_permissions and matches: profiles/index.json declares coolmathgames.com only;
+//                          src/content/content.js is injected only there and src/shared/rules.js
+//                          builds network rules for those profile domains.
+test("manifest grants no permission or origin beyond the evidenced minimum", () => {
+  const permissions = ["activeTab", "declarativeNetRequest", "storage"];
+  const origins = ["https://coolmathgames.com/*", "https://www.coolmathgames.com/*"];
+  const addedPermissions = manifest.permissions.filter((name) => !permissions.includes(name));
+  assert.deepEqual(addedPermissions, [], `unexpected permission(s): ${addedPermissions.join(", ")}`);
+  const addedHosts = manifest.host_permissions.filter((pattern) => !origins.includes(pattern));
+  assert.deepEqual(addedHosts, [], `unexpected host permission(s): ${addedHosts.join(", ")}`);
+  const addedMatches = manifest.content_scripts
+    .flatMap((script) => script.matches)
+    .filter((pattern) => !origins.includes(pattern));
+  assert.deepEqual(addedMatches, [], `unexpected content-script match(es): ${addedMatches.join(", ")}`);
+  // Exact equality both ways: dropping an evidenced entry fails too.
+  assert.deepEqual([...manifest.permissions].sort(), [...permissions].sort());
+  assert.deepEqual([...manifest.host_permissions].sort(), [...origins].sort());
+});
+
+// Reverse direction of the pin above: a permission stays justified only while the code needing it
+// exists, so deleting that code fails here instead of leaving an over-broad permission behind.
+test("each pinned permission still has its consumer in src", () => {
+  const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+  const popup = read("src/popup/popup.js");
+  assert.match(popup, /tabs\.query\(\{\s*active:\s*true/, "activeTab is pinned but src/popup/popup.js no longer queries the active tab");
+  assert.match(popup, /\b(candidate|item|tab)\??\.url\b/, "activeTab is pinned but src/popup/popup.js no longer reads a tab URL");
+  assert.match(
+    read("src/background/service-worker.js"),
+    /dnr\.updateDynamicRules\(/,
+    "declarativeNetRequest is pinned but src/background/service-worker.js no longer updates dynamic rules"
+  );
+  assert.match(
+    read("src/shared/settings.js"),
+    /storage\.sync\.(get|set)\(/,
+    "storage is pinned but src/shared/settings.js no longer reads or writes sync storage"
+  );
+});
+
 test("every referenced local file exists", () => {
   const files = [
     manifest.background.service_worker,
