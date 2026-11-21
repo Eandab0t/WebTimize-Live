@@ -179,3 +179,30 @@ test("the profile lookup is by hostname and ignores unrelated sites", async () =
   const miss = await worker.respond({ type: "webtim:get-profile", hostname: "elsewhere.example" });
   assert.equal(miss.profile, null);
 });
+
+// The rule store is the only undo state the background keeps, so turning filtering back off must
+// return it to the set that existed before: the ids it installed are removed, nothing is added,
+// and re-enabling rebuilds the same deterministic id rather than a second one.
+test("disabling filtering restores the rule set it replaced and re-enables the same rule", async () => {
+  const settings = settingsApi.normalize({ features: { cleanup: true, layout: true, network: true } });
+  const worker = harness({ settings });
+  assert.deepEqual(plain(worker.dynamicRules), []);
+  await worker.respond({ type: "webtim:sync-network-rules" });
+  const installed = plain(worker.dynamicRules);
+  assert.equal(installed.length, 1);
+
+  worker.stored = { ...settings, enabled: false };
+  worker.triggerStorage();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(plain(worker.dynamicRules), []);
+  const restore = worker.updates.at(-1);
+  assert.deepEqual(plain(restore.removeRuleIds), installed.map((rule) => rule.id), "the installed ids are removed");
+  assert.deepEqual(plain(restore.addRules), [], "the restore adds no rule of its own");
+
+  worker.stored = settings;
+  worker.triggerStorage();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(plain(worker.dynamicRules), installed, "re-enabling rebuilds the same rule");
+});

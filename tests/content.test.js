@@ -273,3 +273,64 @@ test("a refresh message re-reads settings and re-applies them", async () => {
   assert.equal(status.active, false);
   assert.equal(page.head.children.length, 0);
 });
+
+// Reversibility, not just "something was written back": pausing and resuming a site must return the
+// page to the state it had before the first apply - no marker attribute, no stylesheet in <head>,
+// and no style node left connected anywhere.
+test("pausing and resuming a site returns the page to its pre-change state", async () => {
+  const page = harness();
+  await page.flush();
+  assert.equal(page.head.children.length, 1);
+  const first = page.styles[0];
+  assert.equal(first.isConnected, true);
+  assert.equal(page.attributes.get("data-webtim-live"), "on");
+
+  page.change(settingsApi.setSite(settingsApi.normalize(), HOST, { enabled: false }));
+  await page.flush();
+  // the page is exactly where the harness started
+  assert.equal(page.head.children.length, 0);
+  assert.equal(page.attributes.size, 0);
+  assert.equal(page.styles.filter((node) => node.isConnected).length, 0);
+  assert.equal(first.isConnected, false);
+  assert.equal(first.parentNode, null);
+  const paused = await page.send({ type: "webtim:status" });
+  assert.equal(paused.active, false);
+  assert.equal(paused.hidden, 0);
+
+  page.change(settingsApi.normalize());
+  await page.flush();
+  assert.equal(page.head.children.length, 1);
+  assert.equal(page.head.children[0].id, "webtim-live-style");
+  assert.equal(page.attributes.get("data-webtim-live"), "on");
+  // the resume writes a fresh element; the paused one must stay detached
+  assert.notEqual(page.head.children[0], first);
+  assert.equal(first.isConnected, false);
+
+  page.change({ ...settingsApi.normalize(), enabled: false });
+  await page.flush();
+  assert.equal(page.head.children.length, 0);
+  assert.equal(page.attributes.size, 0);
+  assert.equal(page.styles.filter((node) => node.isConnected).length, 0);
+});
+
+// The last feature to be turned off leaves no stylesheet and no marker, and turning it back on
+// restores exactly one of each rather than an empty <style> element or a stale attribute.
+test("removing the last enabled feature leaves no stylesheet or marker behind", async () => {
+  const settings = settingsApi.normalize({ features: { cleanup: false, layout: true, network: false } });
+  const page = harness({ settings });
+  await page.flush();
+  assert.equal(page.head.children.length, 1);
+  assert.match(page.styles[0].textContent, /max-width: none/);
+  assert.doesNotMatch(page.styles[0].textContent, /display: none/);
+
+  page.change(settingsApi.setSite(settings, HOST, { layout: false }));
+  await page.flush();
+  assert.equal(page.head.children.length, 0);
+  assert.equal(page.attributes.size, 0);
+  assert.equal(page.styles.filter((node) => node.isConnected).length, 0);
+
+  page.change(settingsApi.setSite(settings, HOST, { layout: null }));
+  await page.flush();
+  assert.equal(page.head.children.length, 1);
+  assert.equal(page.attributes.get("data-webtim-live"), "on");
+});
