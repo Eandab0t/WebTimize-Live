@@ -185,6 +185,26 @@ test("a site override disables only that feature", async () => {
   assert.match(page.styles[0].textContent, /max-width: none/);
 });
 
+// Restore path for a partially applied cleanup: turning one feature off after it has been applied
+// must remove that feature's CSS from the live page, not leave the old rules in place beside the
+// new ones. The override test above only proves the initial composition.
+test("turning cleanup off after it was applied restores the page and keeps layout", async () => {
+  const page = harness();
+  await page.flush();
+  assert.match(page.styles[0].textContent, /display: none/);
+
+  page.change(settingsApi.setSite(settingsApi.normalize(), HOST, { cleanup: false }));
+  await page.flush();
+  assert.equal(page.head.children.length, 1);
+  assert.doesNotMatch(page.styles[0].textContent, /display: none/);
+  assert.match(page.styles[0].textContent, /max-width: none/);
+
+  page.change(settingsApi.normalize());
+  await page.flush();
+  assert.equal(page.head.children.length, 1);
+  assert.match(page.styles[0].textContent, /display: none/);
+});
+
 test("pausing a site removes the stylesheet without hiding anything", async () => {
   const settings = settingsApi.setSite(settingsApi.normalize(), HOST, { enabled: false });
   const page = harness({ settings });
