@@ -7,6 +7,10 @@
 - **Licensing**: MIT `LICENSE`, package metadata and a copy of the license in both generated
   extension builds.
 
+### Verified
+
+- `npm test` on 2026-11-30: 102 passed, 0 failed.
+
 ## 0.3.0 — 2026-11-07
 
 ### Added

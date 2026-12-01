@@ -174,7 +174,7 @@ Verified on 2026-10-30 at 596×900, 1440×900, and 1600×1000 on the homepage an
 npm test
 ```
 
-`npm test` must report zero failures; the latest recorded run (2026-11-20) reported **96 tests, 96
+`npm test` must report zero failures; the latest recorded run (2026-11-30) reported **102 tests, 102
 passed, 0 failed**, with no dependencies. They cover settings normalization and migration, profile
 and index validation, deterministic DNR rule generation (including >100 rules, multi-domain scoping
 and the rule cap), the service worker's profile loading and serialized rule sync, the content
