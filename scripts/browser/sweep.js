@@ -8,7 +8,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {
-  connect, loadExtension, waitForServiceWorker, openPage, waitFor
+  connect, loadExtension, shippedChromePath, waitForServiceWorker, openPage, waitFor
 } = require('./session');
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -96,7 +96,7 @@ async function main() {
   fs.mkdirSync(shotDir, { recursive: true });
 
   const { browser, info } = await connect(port);
-  const extensionId = await loadExtension(browser, ROOT);
+  const extensionId = await loadExtension(browser, shippedChromePath(ROOT));
   console.log(`Chrome ${info.Browser}; extension ${extensionId}`);
 
   const popup = await openPage(browser, `chrome-extension://${extensionId}/src/popup/popup.html`, { width: 420, height: 700 });

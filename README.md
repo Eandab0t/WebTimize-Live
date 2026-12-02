@@ -209,9 +209,9 @@ Curated screenshots are in
 [evidence](evidence); the full local-only set is under `__development/experiments/popup-check/`.
 
 The older headed-Chrome Coolmath harness remains in `scripts/browser/`. Chrome 137+ ignores
-`--load-extension` in branded builds, so `readiness.js` still loads the unpacked directory through
-the DevTools endpoint and `sweep.js` records the 1024–2560 px layout results. That site-specific
-history is in [docs/browser-verification.md](docs/browser-verification.md).
+`--load-extension` in branded builds, so `readiness.js` and `sweep.js` load the built `dist/chrome`
+directory through the DevTools endpoint; private `__development/` material is never part of the
+extension. That site-specific history is in [docs/browser-verification.md](docs/browser-verification.md).
 
 ## Privacy and permissions
 

@@ -12,7 +12,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {
-  connect, loadExtension, waitForServiceWorker, attach, openPage, waitFor
+  connect, loadExtension, shippedChromePath, waitForServiceWorker, attach, openPage, waitFor
 } = require('./session');
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -96,11 +96,12 @@ async function waitForApplied(page, { timeout = 30000 } = {}) {
 async function main() {
   const port = Number(arg('port', '9333'));
   const outDir = path.resolve(ROOT, arg('out', '__development/experiments/browser-readiness'));
+  const extensionPath = shippedChromePath(ROOT);
   fs.mkdirSync(outDir, { recursive: true });
   const evidence = {
     startedAt: stamp(),
     chrome: null,
-    extension: { path: ROOT, id: null, manifestVersion: null },
+    extension: { path: extensionPath, id: null, manifestVersion: null },
     checks: [],
     snapshots: {},
     serviceWorker: {},
@@ -116,7 +117,7 @@ async function main() {
   evidence.chrome = { browser: info.Browser, protocolVersion: info['Protocol-Version'], userAgent: info['User-Agent'] };
   console.log(`Chrome: ${info.Browser} (${info['User-Agent']})`);
 
-  const extensionId = await loadExtension(browser, ROOT);
+  const extensionId = await loadExtension(browser, extensionPath);
   evidence.extension.id = extensionId;
   record('extension unpacked and loaded', true, extensionId);
 

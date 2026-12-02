@@ -13,7 +13,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {
-  connect, loadExtension, waitForServiceWorker, openPage, waitFor
+  connect, loadExtension, shippedChromePath, waitForServiceWorker, openPage, waitFor
 } = require('./session');
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -478,7 +478,7 @@ async function main() {
   const { browser, info } = await connect(port);
   results.chrome = { browser: info.Browser, protocolVersion: info['Protocol-Version'], userAgent: info['User-Agent'] };
   let extensionId;
-  try { extensionId = await loadExtension(browser, ROOT); }
+  try { extensionId = await loadExtension(browser, shippedChromePath(ROOT)); }
   catch (error) {
     const { targetInfos } = await browser.send('Target.getTargets');
     const worker = targetInfos.find((target) => target.type === 'service_worker' && target.url.startsWith('chrome-extension://'));

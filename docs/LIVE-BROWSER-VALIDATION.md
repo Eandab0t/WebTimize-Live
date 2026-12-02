@@ -416,6 +416,10 @@ npm test
 npm run lint:profiles -- --strict
 ```
 
+The browser harnesses load the built `dist/chrome` package rather than the repository root, so
+ignored development directories cannot become extension files. Run `npm run build:chrome` first
+when validating from a clean checkout.
+
 `browser:audit` writes `__development/experiments/live-audit/audit.json` and 32 screenshots. `browser:fixtures`
 writes `__development/experiments/second-profile/results.json` and two fixture screenshots. The curated
 `evidence/live-audit-summary.json` contains the compact result set used in this report; it is

@@ -7,7 +7,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { connect, loadExtension, openPage, waitFor } = require('./session');
+const { connect, loadExtension, shippedChromePath, openPage, waitFor } = require('./session');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -20,7 +20,7 @@ async function main() {
   const port = Number(arg('port', '9333'));
   const out = path.resolve(ROOT, arg('out', '__development/experiments/browser-options'));
   const { browser } = await connect(port);
-  const id = await loadExtension(browser, ROOT);
+  const id = await loadExtension(browser, shippedChromePath(ROOT));
   const page = await openPage(browser, `chrome-extension://${id}/src/options/options.html`, {
     width: 900,
     height: 900

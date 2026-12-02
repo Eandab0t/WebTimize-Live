@@ -6,6 +6,14 @@ const { CDP, getJson, waitFor } = require('./cdp');
 
 const EXTENSION_NAME = 'WebTimize Live';
 
+function shippedChromePath(root) {
+  const extensionPath = path.join(root, 'dist', 'chrome');
+  if (!fs.existsSync(path.join(extensionPath, 'manifest.json'))) {
+    throw new Error(`missing ${extensionPath}; run 'npm run build:chrome' before browser verification`);
+  }
+  return extensionPath;
+}
+
 async function connect(port) {
   const info = await getJson(`http://127.0.0.1:${port}/json/version`);
   if (!info.webSocketDebuggerUrl) throw new Error('Chrome did not expose a browser WebSocket');
@@ -153,6 +161,7 @@ async function openPage(browser, url, { width = 1440, height = 900, newWindow = 
 
 module.exports = {
   EXTENSION_NAME,
+  shippedChromePath,
   connect,
   loadExtension,
   waitForServiceWorker,
