@@ -38,11 +38,12 @@ test("selectors cannot inject CSS or target the whole page", () => {
   const injection = { ...clone(shipped), selectors: { hide: ["div { display: none }"] } };
   assert.ok(api.validate(injection).some((error) => error.includes("cannot appear in a selector")));
   for (const selector of ["*", "body", "html", ":root", ":is(html)", ":where(body)",
-    ":is(*)", ":where(*)", ":is(html, body)", ":is(html body)"]) {
+    ":is(*)", ":where(*)", ":is(html, body)", ":is(html body)", ":not(html)", ":not(:root)",
+    ":not(body)", ":not(html body)", ":not(html, .ad-body)"]) {
     const whole = { ...clone(shipped), selectors: { hide: [selector] } };
     assert.ok(api.validate(whole).some((error) => error.includes("whole document")), selector);
   }
-  const fine = { ...clone(shipped), selectors: { hide: ["a.ad-slot", "#adBanner .inner"] } };
+  const fine = { ...clone(shipped), selectors: { hide: ["a.ad-slot", "#adBanner .inner", ":not(.ad-body)"] } };
   assert.deepEqual(api.validate(fine), []);
 });
 

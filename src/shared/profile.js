@@ -16,10 +16,11 @@
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
   const FILE_RE = /^[a-z0-9][a-z0-9.-]*\.json$/;
   const SELECTOR_FORBIDDEN = /[{};<>@]/;
-  // A `:is()`/`:where()` list matches when any alternative does, so a universal selector
-  // (`:is(*)`) or a whole-page element inside one (`:is(html, body)`) hides just as much as the
-  // bare selector. The class boundary keeps `:is(.ad-body)` and `:is(.ad-slot)` legitimate.
-  const WHOLE_PAGE_SELECTOR = /^(?:\*|html|body|:root)(?![\w-])|^:(?:is|where)\([^)]*(?<![\w-])(?:\*|html|body|:root)(?![\w-])/i;
+  // A `:is()`/`:where()` list matches when any alternative does, and `:not()` matches when its
+  // argument does not, so a whole-page element inside either hides just as much as the bare
+  // selector (`:not(html)` still matches body). The class boundary keeps `:not(.ad-body)`,
+  // `:is(.ad-slot)` and similar cleanups legitimate.
+  const WHOLE_PAGE_SELECTOR = /^(?:\*|html|body|:root)(?![\w-])|^:(?:is|where|not)\([^)]*(?<![\w-])(?:\*|html|body|:root)(?![\w-])/i;
   const FORBIDDEN_CSS = /(@import|@charset|javascript:|expression\s*\(|behavior\s*:|-moz-binding)/i;
   const CSS_RESOURCE = /url\s*\(/i;
   const KNOWN_KEYS = [
