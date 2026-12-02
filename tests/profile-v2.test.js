@@ -46,7 +46,8 @@ test("selectors use a default-deny allowlist and reject whole-page or obfuscated
     // CSS escapes used to pass the text-level denylist and still resolve to body/html.
     `${BACKSLASH}62 ody`, `${BACKSLASH}68 tml`, `.ad-slot, ${BACKSLASH}62 ody`,
     `[id${BACKSLASH}5e="ad-"]`, "div:has(.ad)", "html:has(.ad)", "* .ad", "div *",
-    ".ad-slot:hover", "div:not(.ad-body)", ".ad-slot, .promo", "div/*x*/.ad"];
+    ".ad-slot:hover", "div:not(.ad-body)", ".ad-slot, .promo", "div/*x*/.ad",
+    "div >> .ad", "> div", "div < .ad"];
   for (const selector of rejected) {
     const whole = { ...clone(shipped), selectors: { hide: [selector] } };
     assert.ok(
@@ -63,7 +64,7 @@ test("selectors use a default-deny allowlist and reject whole-page or obfuscated
     selectors: {
       hide: [
         "a.ad-slot", "#adBanner .inner", "div.ad-body", "[id^=\"ad-\"]",
-        "a.ad-slot + .promo", ".ad-slot .inner", "nav a"
+        "a.ad-slot + .promo", "div > .ad", ".ad-slot .inner", "nav a"
       ]
     }
   };

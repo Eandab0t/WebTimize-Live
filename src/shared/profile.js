@@ -15,7 +15,9 @@
   const VERSION_RE = /^\d+\.\d+\.\d+$/;
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
   const FILE_RE = /^[a-z0-9][a-z0-9.-]*\.json$/;
-  const SELECTOR_FORBIDDEN = /[{};<>@]/;
+  // `>` is a valid child combinator and the allowlist below only accepts it between compounds;
+  // `<` and the CSS breakout characters stay banned.
+  const SELECTOR_FORBIDDEN = /[{};<@]/;
   const SELECTOR_TYPE = /^[A-Za-z][A-Za-z0-9-]*/;
   const SELECTOR_IDENT = /^[A-Za-z_][A-Za-z0-9_-]*/;
   const SELECTOR_ATTRIBUTE = /^([A-Za-z_][A-Za-z0-9_-]*)\s*(?:([~|^$*]?=)\s*("[^"]*"|'[^']*'|[A-Za-z0-9_-]+)\s*(?:[iIsS])?)?$/;
@@ -45,7 +47,7 @@
   // protected root. Pseudo-classes are not allowed because no shipped profile uses one.
   function allowedSelector(raw) {
     const selector = raw.trim();
-    if (!selector || /[\\,;{}<>@]/.test(selector)) return false;
+    if (!selector || /[\\,;{}<@]/.test(selector)) return false;
     let index = 0;
     let needCompound = true;
     while (index < selector.length) {
