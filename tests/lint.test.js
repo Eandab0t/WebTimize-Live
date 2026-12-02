@@ -5,6 +5,7 @@ const path = require("node:path");
 const test = require("node:test");
 
 const { lintProfiles, formatReport } = require("../tools/profile-lint.js");
+const profileApi = require("../src/shared/profile.js");
 
 function fixture(profileOverrides = {}, indexOverrides = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "webtim-lint-"));
@@ -65,6 +66,29 @@ test("stale compatibility dates and risky selectors are warned about", () => {
     assert.equal(result.profiles[0].stale, true);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("lint and runtime validation agree on selector verdicts and wording", () => {
+  const shipped = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "profiles/coolmathgames.com.json"), "utf8"));
+  const BACKSLASH = String.fromCharCode(92);
+  const accepted = [...shipped.selectors.hide, ".ad-slot", "a.ad-slot + .promo", "[id^=\"ad-\"]"];
+  const rejected = [".ad-slot:hover", `${BACKSLASH}62 ody`, `.x, ${BACKSLASH}62 ody`,
+    "div *", "div:has(.ad)"];
+  for (const selector of [...accepted, ...rejected]) {
+    const root = fixture({ selectors: { hide: [selector] } });
+    try {
+      const result = lintProfiles(root);
+      const profile = JSON.parse(fs.readFileSync(path.join(root, "profiles/fixture.example.json"), "utf8"));
+      // Lint must surface exactly the runtime validator's errors, with only its file prefix added.
+      const expected = profileApi.validate(profile).map((error) => `fixture.example.json: ${error}`);
+      assert.deepEqual(result.errors, expected, selector);
+      if (rejected.includes(selector)) {
+        assert.ok(result.errors.some((error) => error.includes("not an allowed selector")), selector);
+      }
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   }
 });
 

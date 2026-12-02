@@ -48,10 +48,16 @@ Unknown fields are rejected, so a typo cannot ship silently. All CSS is concaten
 stylesheet; the validator rejects `@import`, `javascript:`, `expression(...)`, `behavior:`,
 `-moz-binding`, every `url(...)` resource (including relative URLs) and unbalanced braces.
 
-Selectors are inserted into that stylesheet, so they must not contain `{ } ; < > @`, and they must
-not target the whole document (`*`, `html`, `body`, `:root`, `:is(html)`, `:where(body)`). Each selector is also checked against the live
-DOM by the content script; a selector the browser rejects is dropped with a console warning while
-the rest of the profile still applies.
+Selectors are inserted into that stylesheet and pass a default-deny allowlist: tag names other than
+`html`/`body`, classes, ids and attribute tests, joined by descendant, child or sibling combinators.
+Universal selectors, every pseudo-class or pseudo-element (`:root`, `:is(...)`, `:not(...)`,
+`:has(...)`, `:nth-child(...)`), backslash escapes, selector lists, namespaces and comments are
+rejected with `not an allowed selector`. They must also not contain `{ } ; < > @`. The lint tool
+calls the same `validate` function as the service worker, so a profile lint cannot be green while
+the extension silently refuses it.
+
+Each selector is also checked against the live DOM by the content script; a selector the browser
+rejects is dropped with a console warning while the rest of the profile still applies.
 
 ## 3. What to hide — and what never to hide
 

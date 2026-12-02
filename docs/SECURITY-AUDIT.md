@@ -56,9 +56,15 @@ error. The same held for `:is(html)` and `:where(body)`.
 /^(?:\*|html|body|:root)(?![\w-])|^:(?:is|where)\(\s*(?:html|body|:root)\s*\)/i
 ```
 
-**Regression test:** `tests/profile-v2.test.js` — `selectors cannot inject CSS or target
-the whole page` now iterates over `*`, `body`, `html`, `:root`, `:is(html)` and
-`:where(body)`, requiring a validation error for each.
+**Regression test:** `tests/profile-v2.test.js` — `selectors use a default-deny allowlist and
+reject whole-page or obfuscated forms` iterates over `*`, `body`, `html`, `:root`, `:is(html)`,
+`:where(body)`, `:not(...)`, structural pseudo-classes, escapes and selector lists, requiring a
+validation error for each.
+
+**Current rule (2026-12-02):** `WHOLE_PAGE_SELECTOR` has been replaced by the default-deny
+`allowedSelector()` grammar. Every form above, including escapes such as `\62 ody`, is rejected
+before the profile reaches the content script. The payloads in this entry are retained as negative
+reproduction examples, not authoring guidance.
 
 This remains a validation guard, not a sandbox: a trusted profile can still hide ordinary
 page elements with an allowed selector. That is the product's purpose.

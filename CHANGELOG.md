@@ -7,6 +7,14 @@
 - **Licensing**: MIT `LICENSE`, package metadata and a copy of the license in both generated
   extension builds.
 
+### Changed
+
+- **Selector validation is a default-deny allowlist.** `selectors.hide` accepts tag names other than
+  `html`/`body`, classes, ids and attribute tests joined by combinators. Universal selectors,
+  pseudo-classes/elements, backslash escapes, selector lists, namespaces and comments are rejected.
+  The lint tool calls the same `validate` function as the service worker, and a test pins identical
+  verdicts and error wording for accepted and hostile selectors.
+
 ### Verified
 
 - `npm test` on 2026-11-30: 102 passed, 0 failed.

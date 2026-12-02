@@ -133,8 +133,12 @@ Validation (shared by the service worker and the lint tool) rejects:
 - unknown schema versions or unknown fields, invalid ids/versions/dates;
 - non-string selector/style arrays, duplicate domains, malformed domains (including labels that
   start or end with a hyphen), and trailing dots normalized consistently;
-- selectors containing `{ } ; < > @`, and selectors that target the whole document (`*`, `html`,
-  `body`, `:root`, `:is(html)`, `:where(body)`);
+- selectors outside the default-deny allowlist: only tag names other than `html`/`body`, classes,
+  ids and attribute tests joined by descendant, child or sibling combinators are accepted;
+  universal selectors, every pseudo-class or pseudo-element (`:root`, `:is(...)`, `:not(...)`,
+  `:has(...)`, `:nth-child(...)`), backslash escapes, selector lists, namespaces and comments are
+  rejected with `not an allowed selector`;
+- selectors containing `{ } ; < > @`;
 - CSS with `@import`, `javascript:`, `expression(...)`, `behavior:`, `-moz-binding`, unbalanced
   braces, or any `url(...)` resource (relative, protocol-relative or absolute);
 - network rules without a `urlFilter`, with unknown resource types, or with a non-`block` action;
