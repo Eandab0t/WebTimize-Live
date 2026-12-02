@@ -37,7 +37,8 @@ test("duplicate domains in one profile are rejected", () => {
 test("selectors cannot inject CSS or target the whole page", () => {
   const injection = { ...clone(shipped), selectors: { hide: ["div { display: none }"] } };
   assert.ok(api.validate(injection).some((error) => error.includes("cannot appear in a selector")));
-  for (const selector of ["*", "body", "html", ":root", ":is(html)", ":where(body)"]) {
+  for (const selector of ["*", "body", "html", ":root", ":is(html)", ":where(body)",
+    ":is(*)", ":where(*)", ":is(html, body)", ":is(html body)"]) {
     const whole = { ...clone(shipped), selectors: { hide: [selector] } };
     assert.ok(api.validate(whole).some((error) => error.includes("whole document")), selector);
   }
