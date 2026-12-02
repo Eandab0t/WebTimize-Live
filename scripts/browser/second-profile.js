@@ -4,7 +4,7 @@
 // fixtures to verify multiple profiles, route changes, missing selectors, an invalid profile and
 // an unknown domain. Nothing here touches the production manifest or profiles.
 //
-// Usage: node scripts/browser/second-profile.js [--port=9333]
+// Usage: node scripts/browser/second-profile.js [--port=9333] [--site-port=0]
 // Fixtures stay in __development/experiments/second-profile (gitignored).
 
 const fs = require('node:fs');
@@ -18,7 +18,6 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const OUT = path.join(ROOT, '__development', 'experiments', 'second-profile');
 const EXT = path.join(OUT, 'extension');
 const SITE = path.join(OUT, 'site');
-const PORT = 8765;
 const results = { checks: [], pages: [], profiles: null, screenshots: [] };
 
 function check(name, passed, detail) {
@@ -108,8 +107,11 @@ async function main() {
   });
   await new Promise((resolve, reject) => {
     server.once('error', reject);
-    server.listen(PORT, '::', resolve);
+    const requestedPort = Number(process.argv.find((item) => item.startsWith('--site-port='))?.slice(12) || 0);
+    server.listen(requestedPort, '::', resolve);
   });
+  const sitePort = server.address().port;
+  results.sitePort = sitePort;
 
   const port = Number(process.argv.find((item) => item.startsWith('--port='))?.slice(7) || 9333);
   const { browser, info } = await connect(port);
@@ -123,7 +125,7 @@ async function main() {
   results.profiles = listed;
   check('fixture: valid profiles load and invalid profile is skipped', listed?.profiles?.length === 2 && listed.profiles.every((item) => item.id !== 'fixture-invalid'), `${listed?.profiles?.map((item) => item.id).join(', ')}`);
 
-  const a = await openPage(browser, `http://127.0.0.1:${PORT}/a.html`, { width: 1440, height: 900 });
+  const a = await openPage(browser, `http://127.0.0.1:${sitePort}/a.html`, { width: 1440, height: 900 });
   await waitFor(async () => (await pageState(a)).style, { timeout: 15000, label: 'fixture A style' });
   const aState = await pageState(a);
   results.pages.push(aState);
@@ -148,7 +150,7 @@ async function main() {
   }, { timeout: 10000, label: 'fixture A cleanup override' });
   check('fixture A: per-site cleanup override restores the target', off.aAd !== 'none', off.aAd);
 
-  const b = await openPage(browser, `http://127.0.0.2:${PORT}/b.html`, { width: 1440, height: 900 });
+  const b = await openPage(browser, `http://127.0.0.2:${sitePort}/b.html`, { width: 1440, height: 900 });
   await waitFor(async () => (await pageState(b)).style, { timeout: 15000, label: 'fixture B style' });
   const bState = await pageState(b);
   results.pages.push(bState);
@@ -157,7 +159,7 @@ async function main() {
   await b.screenshot(path.join(OUT, 'fixture-b.png'));
   results.screenshots.push('__development/experiments/second-profile/fixture-b.png');
 
-  const unknown = await openPage(browser, `http://127.0.0.9:${PORT}/a.html`, { width: 1440, height: 900 });
+  const unknown = await openPage(browser, `http://127.0.0.9:${sitePort}/a.html`, { width: 1440, height: 900 });
   await unknown.settle(2000);
   const unknownState = await pageState(unknown);
   check('unknown domain: no content script and no stylesheet', !unknownState.style, `style=${unknownState.style}, url=${unknownState.url}`);

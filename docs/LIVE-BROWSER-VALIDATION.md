@@ -18,6 +18,9 @@ the separate readiness check passed **9/9**, and the options exception-clearing 
 is current validation evidence, while the dated measurements below remain historical context. Raw
 receipts and captures remain local-only under `__development/experiments/`.
 
+The multi-profile fixture probe also passed **11/11 checks** after its local server switched from a
+fixed port to an ephemeral port, preventing unrelated stale listeners from serving the wrong page.
+
 A subsequent code audit found settings, CSS-validation and DNR-scoping defects that the browser
 run did not exercise. They are listed in the post-validation section below; the historical 168/168
 result is not being reinterpreted.
