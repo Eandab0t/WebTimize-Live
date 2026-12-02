@@ -269,3 +269,5 @@ local proxy and cannot rewrite arbitrary HTTP response bodies.
 WebTimize Live is released under the MIT License. See [LICENSE](LICENSE).
 The generated Chrome and Firefox builds include the license file. The extension has no
 runtime third-party dependencies.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for test, evidence-handling and release rules.
