@@ -21,6 +21,9 @@ receipts and captures remain local-only under `__development/experiments/`.
 The multi-profile fixture probe also passed **11/11 checks** after its local server switched from a
 fixed port to an ephemeral port, preventing unrelated stale listeners from serving the wrong page.
 
+The disposable Firefox 159.0.1 popup harness passed **8/8 checks** against the generated Firefox
+build, including temporary installation, popup/settings behavior, DNR blocking, and options layout.
+
 A subsequent code audit found settings, CSS-validation and DNR-scoping defects that the browser
 run did not exercise. They are listed in the post-validation section below; the historical 168/168
 result is not being reinterpreted.

@@ -16,6 +16,11 @@ and post-restart styling. This is a current readiness smoke check, not a replace
 Chrome/Firefox fixture validation above; its raw receipt remains local-only under
 `__development/experiments/browser-readiness/`.
 
+The disposable Firefox 159.0.1 validation harness also passed **8/8 checks**, including temporary
+add-on installation, content-script behavior, popup storage changes, sparse pause clearing, DNR
+blocking, and desktop/narrow options rendering. Its receipt remains local-only under
+`__development/experiments/popup-check/`.
+
 ## Environment
 
 | Item | Chrome | Firefox |
