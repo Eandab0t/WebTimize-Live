@@ -37,6 +37,18 @@ jobs:
       - name: Write package checksums
         run: sha256sum dist/*.zip > dist/SHA256SUMS
 
+      - name: Validate submission archive contents
+        run: |
+          for archive in dist/*.zip; do
+            entries=$(unzip -Z1 "$archive")
+            grep -qx 'manifest.json' <<< "$entries"
+            grep -qx 'LICENSE' <<< "$entries"
+            if grep -Eq '(^|/)(CHROMEWEBSTORE\.md|PRIVACY\.md|__development|node_modules)(/|$)' <<< "$entries"; then
+              echo "Private or store-only content found in $archive"
+              exit 1
+            fi
+          done
+
       - name: Attach packages to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}

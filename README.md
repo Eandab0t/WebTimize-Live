@@ -35,6 +35,9 @@ remain:
 powershell -NoProfile -File scripts/package-extension.ps1 chrome -ForSubmission
 ```
 
+The release workflow also checks each ZIP for the shipped manifest and license and rejects
+store-only or private development files before attaching it to a GitHub Release.
+
 **Chrome:** open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and
 select `dist/chrome`.
 
