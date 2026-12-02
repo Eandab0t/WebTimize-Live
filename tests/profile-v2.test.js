@@ -34,20 +34,38 @@ test("duplicate domains in one profile are rejected", () => {
   assert.ok(api.validate(profile).some((error) => error.includes("duplicate domain")));
 });
 
-test("selectors cannot inject CSS or target the whole page", () => {
+test("selectors use a default-deny allowlist and reject whole-page or obfuscated forms", () => {
   const injection = { ...clone(shipped), selectors: { hide: ["div { display: none }"] } };
   assert.ok(api.validate(injection).some((error) => error.includes("cannot appear in a selector")));
-  for (const selector of ["*", "body", "html", ":root", ":is(html)", ":where(body)",
+  const BACKSLASH = String.fromCharCode(92);
+  const rejected = ["*", "body", "html", ":root", ":is(html)", ":where(body)",
     ":is(*)", ":where(*)", ":is(html, body)", ":is(html body)", ":not(html)", ":not(:root)",
     ":not(body)", ":not(html body)", ":not(html, .ad-body)", ":nth-child(n)", ":nth-child(2)",
     ":last-child", ":not([class])", ":not(.ad-body)", ":is(.ad-slot, :nth-child(n))",
-    ".ad-slot, :nth-child(n)", ".ad-slot, body", ".ad-slot, *", ".ad-slot, :root"]) {
+    ".ad-slot, :nth-child(n)", ".ad-slot, body", ".ad-slot, *", ".ad-slot, :root",
+    // CSS escapes used to pass the text-level denylist and still resolve to body/html.
+    `${BACKSLASH}62 ody`, `${BACKSLASH}68 tml`, `.ad-slot, ${BACKSLASH}62 ody`,
+    `[id${BACKSLASH}5e="ad-"]`, "div:has(.ad)", "html:has(.ad)", "* .ad", "div *",
+    ".ad-slot:hover", "div:not(.ad-body)", ".ad-slot, .promo", "div/*x*/.ad"];
+  for (const selector of rejected) {
     const whole = { ...clone(shipped), selectors: { hide: [selector] } };
-    assert.ok(api.validate(whole).some((error) => error.includes("whole document")), selector);
+    assert.ok(
+      api.validate(whole).some((error) => error.includes("not an allowed selector")),
+      selector
+    );
+  }
+  // Every selector the shipped cleanup profile uses must keep validating on its own.
+  for (const selector of shipped.selectors.hide) {
+    assert.deepEqual(api.validate({ ...clone(shipped), selectors: { hide: [selector] } }), [], selector);
   }
   const fine = {
     ...clone(shipped),
-    selectors: { hide: ["a.ad-slot", "#adBanner .inner", "div:not(.ad-body)", ".card:hover", "[id^=\"ad-\"]"] }
+    selectors: {
+      hide: [
+        "a.ad-slot", "#adBanner .inner", "div.ad-body", "[id^=\"ad-\"]",
+        "a.ad-slot + .promo", ".ad-slot .inner", "nav a"
+      ]
+    }
   };
   assert.deepEqual(api.validate(fine), []);
 });

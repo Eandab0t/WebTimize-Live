@@ -16,12 +16,84 @@
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
   const FILE_RE = /^[a-z0-9][a-z0-9.-]*\.json$/;
   const SELECTOR_FORBIDDEN = /[{};<>@]/;
-  // A cleanup selector must name an element scope first: a type, class, id, or attribute selector.
-  // A bare pseudo-class has none — `:nth-child(n)`, `:last-child`, and even `:not(.x)` match body
-  // or html themselves, so an injected `display: none !important` would hide the page. The same
-  // applies to any branch of a comma-separated list. `div:not(.ad-body)` and `.card:hover` stay
-  // valid because their first compound names a non-root element scope.
-  const WHOLE_PAGE_SELECTOR = /^(?:\*|html|body)(?![\w-])|^:|,\s*(?:(?:\*|html|body)(?![\w-])|:)/i;
+  const SELECTOR_TYPE = /^[A-Za-z][A-Za-z0-9-]*/;
+  const SELECTOR_IDENT = /^[A-Za-z_][A-Za-z0-9_-]*/;
+  const SELECTOR_ATTRIBUTE = /^([A-Za-z_][A-Za-z0-9_-]*)\s*(?:([~|^$*]?=)\s*("[^"]*"|'[^']*'|[A-Za-z0-9_-]+)\s*(?:[iIsS])?)?$/;
+
+  function attributeEnd(selector, start) {
+    let quote = null;
+    for (let index = start + 1; index < selector.length; index += 1) {
+      const char = selector[index];
+      if (quote) {
+        if (char === quote) quote = null;
+      } else if (char === '"' || char === "'") {
+        quote = char;
+      } else if (char === "]") {
+        return index;
+      } else if (char === "[") {
+        return -1;
+      }
+    }
+    return -1;
+  }
+
+  // Default-deny: accept only the selector shapes Live's cleanup profiles need — tag, class, id and
+  // attribute tests joined by descendant, child or sibling combinators. Universal selectors,
+  // pseudo-classes/elements (including :is/:where/:not/:has), escapes, comments, namespaces and
+  // selector lists are refused. The grammar is deliberately narrower than CSS so text-level
+  // obfuscation such as `\62 ody` cannot smuggle in html/body, and so no cleanup can select a
+  // protected root. Pseudo-classes are not allowed because no shipped profile uses one.
+  function allowedSelector(raw) {
+    const selector = raw.trim();
+    if (!selector || /[\\,;{}<>@]/.test(selector)) return false;
+    let index = 0;
+    let needCompound = true;
+    while (index < selector.length) {
+      let spaced = false;
+      while (index < selector.length && /\s/.test(selector[index])) {
+        index += 1;
+        spaced = true;
+      }
+      if (index >= selector.length) break;
+      const char = selector[index];
+      if (char === ">" || char === "+" || char === "~") {
+        if (needCompound) return false;
+        index += 1;
+        needCompound = true;
+        continue;
+      }
+      if (!needCompound) {
+        if (!spaced) return false;
+        needCompound = true;
+      }
+      let simples = 0;
+      const type = SELECTOR_TYPE.exec(selector.slice(index));
+      if (type) {
+        if (/^(?:html|body)$/i.test(type[0])) return false;
+        index += type[0].length;
+        simples += 1;
+      }
+      while (index < selector.length) {
+        const ch = selector[index];
+        if (ch === "." || ch === "#") {
+          const ident = SELECTOR_IDENT.exec(selector.slice(index + 1));
+          if (!ident) return false;
+          index += ident[0].length + 1;
+          simples += 1;
+        } else if (ch === "[") {
+          const end = attributeEnd(selector, index);
+          if (end < 0 || !SELECTOR_ATTRIBUTE.test(selector.slice(index + 1, end))) return false;
+          index = end + 1;
+          simples += 1;
+        } else {
+          break;
+        }
+      }
+      if (!simples) return false;
+      needCompound = false;
+    }
+    return !needCompound;
+  }
   const FORBIDDEN_CSS = /(@import|@charset|javascript:|expression\s*\(|behavior\s*:|-moz-binding)/i;
   const CSS_RESOURCE = /url\s*\(/i;
   const KNOWN_KEYS = [
@@ -66,8 +138,8 @@
       if (SELECTOR_FORBIDDEN.test(selector)) {
         errors.push(`${label} contains characters that cannot appear in a selector`);
       }
-      if (WHOLE_PAGE_SELECTOR.test(selector.trim())) {
-        errors.push(`${label} targets the whole document, which is never a cleanup`);
+      if (!allowedSelector(selector)) {
+        errors.push(`${label} is not an allowed selector; use tag, class, id or attribute selectors with combinators`);
       }
     });
   }
