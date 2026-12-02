@@ -10,6 +10,14 @@
 
 **Result:** 168/168 browser checks passed, readiness 9/9, local fixture architecture 11/11. No product defect was found in that browser run; the changes in that milestone were test harnesses and documentation.
 
+## Current built-package rerun — 2026-12-01
+
+The same full audit was rerun against the built `dist/chrome` package on Chrome 158.0.8127.91
+after the harness stopped loading the repository root. It passed **168/168 checks with 0 failures**;
+the separate readiness check passed **9/9**, and the options exception-clearing check passed. This
+is current validation evidence, while the dated measurements below remain historical context. Raw
+receipts and captures remain local-only under `__development/experiments/`.
+
 A subsequent code audit found settings, CSS-validation and DNR-scoping defects that the browser
 run did not exercise. They are listed in the post-validation section below; the historical 168/168
 result is not being reinterpreted.
