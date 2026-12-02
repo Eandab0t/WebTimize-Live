@@ -34,8 +34,11 @@ jobs:
           pwsh -NoProfile -File scripts/package-extension.ps1 -Browser chrome -ForSubmission
           pwsh -NoProfile -File scripts/package-extension.ps1 -Browser firefox -ForSubmission
 
+      - name: Write package checksums
+        run: sha256sum dist/*.zip > dist/SHA256SUMS
+
       - name: Attach packages to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$RELEASE_TAG" dist/*.zip --clobber
+        run: gh release upload "$RELEASE_TAG" dist/*.zip dist/SHA256SUMS --clobber
