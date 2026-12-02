@@ -271,3 +271,4 @@ The generated Chrome and Firefox builds include the license file. The extension 
 runtime third-party dependencies.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for test, evidence-handling and release rules.
+See [SECURITY.md](SECURITY.md) for private vulnerability-reporting guidance.
