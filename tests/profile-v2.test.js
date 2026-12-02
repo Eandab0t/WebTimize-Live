@@ -10,9 +10,69 @@ const index = JSON.parse(fs.readFileSync(path.join(root, "profiles/index.json"),
 const shipped = JSON.parse(fs.readFileSync(path.join(root, "profiles/coolmathgames.com.json"), "utf8"));
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
+// Full profile examples in Markdown are usable copy-paste material. Read the fenced JSON from the
+// real docs so an example cannot drift away from the validator that ships beside it.
+function documentedProfileExamples() {
+  const files = ["README.md", ...fs.readdirSync(path.join(root, "docs"))
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => path.join("docs", name))];
+  const examples = [];
+  for (const file of files) {
+    const markdown = fs.readFileSync(path.join(root, file), "utf8");
+    for (const match of markdown.matchAll(/```json\s*\r?\n([\s\S]*?)\r?\n```/g)) {
+      let profile;
+      try {
+        profile = JSON.parse(match[1]);
+      } catch {
+        continue;
+      }
+      if (profile?.schemaVersion === 1 && Array.isArray(profile.selectors?.hide)) {
+        examples.push({ file, profile });
+      }
+    }
+  }
+  return examples;
+}
+
 test("the shipped index and profile pass the strict schema", () => {
   assert.deepEqual(api.validateIndex(index), []);
   assert.deepEqual(api.validate(shipped), []);
+});
+
+test("every documented selector example and bundled selector passes the shipped validator", () => {
+  const examples = documentedProfileExamples();
+  assert.ok(examples.length > 0, "at least one full profile example must remain documented");
+  const documentedSelectors = new Set();
+  for (const { file, profile } of examples) {
+    assert.deepEqual(api.validate(profile), [], `${file} profile example`);
+    for (const selector of profile.selectors.hide) {
+      documentedSelectors.add(selector);
+      assert.deepEqual(
+        api.validate({ ...clone(profile), selectors: { hide: [selector] } }),
+        [],
+        `${file}: ${selector}`
+      );
+    }
+  }
+  assert.ok(documentedSelectors.has(".ad-slot"), "README's selector example must stay covered");
+
+  for (const { file } of index.profiles) {
+    const profile = JSON.parse(fs.readFileSync(path.join(root, "profiles", file), "utf8"));
+    assert.deepEqual(api.validate(profile), [], file);
+    for (const selector of profile.selectors?.hide || []) {
+      assert.deepEqual(
+        api.validate({ ...clone(profile), selectors: { hide: [selector] } }),
+        [],
+        `${file}: ${selector}`
+      );
+    }
+  }
+
+  // Pin the other side too: this test must fail if the allowlist stops refusing an outsider.
+  for (const selector of [":root", ".ad-slot:hover", "div *"]) {
+    const errors = api.validate({ ...clone(shipped), selectors: { hide: [selector] } });
+    assert.ok(errors.some((error) => error.includes("not an allowed selector")), selector);
+  }
 });
 
 test("unknown profile fields are rejected instead of ignored", () => {
