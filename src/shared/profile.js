@@ -16,11 +16,12 @@
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
   const FILE_RE = /^[a-z0-9][a-z0-9.-]*\.json$/;
   const SELECTOR_FORBIDDEN = /[{};<>@]/;
-  // A `:is()`/`:where()` list matches when any alternative does, and `:not()` matches when its
-  // argument does not, so a whole-page element inside either hides just as much as the bare
-  // selector (`:not(html)` still matches body). The class boundary keeps `:not(.ad-body)`,
-  // `:is(.ad-slot)` and similar cleanups legitimate.
-  const WHOLE_PAGE_SELECTOR = /^(?:\*|html|body|:root)(?![\w-])|^:(?:is|where|not)\([^)]*(?<![\w-])(?:\*|html|body|:root)(?![\w-])/i;
+  // A cleanup selector must name an element scope first: a type, class, id, or attribute selector.
+  // A bare pseudo-class has none — `:nth-child(n)`, `:last-child`, and even `:not(.x)` match body
+  // or html themselves, so an injected `display: none !important` would hide the page. The same
+  // applies to any branch of a comma-separated list. `div:not(.ad-body)` and `.card:hover` stay
+  // valid because their first compound names a non-root element scope.
+  const WHOLE_PAGE_SELECTOR = /^(?:\*|html|body)(?![\w-])|^:|,\s*(?:(?:\*|html|body)(?![\w-])|:)/i;
   const FORBIDDEN_CSS = /(@import|@charset|javascript:|expression\s*\(|behavior\s*:|-moz-binding)/i;
   const CSS_RESOURCE = /url\s*\(/i;
   const KNOWN_KEYS = [
