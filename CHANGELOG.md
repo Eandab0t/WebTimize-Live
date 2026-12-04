@@ -17,7 +17,7 @@
 
 ### Verified
 
-- `npm test` on 2026-11-30: 102 passed, 0 failed.
+- `npm test` on 2026-12-04: 104 passed, 0 failed.
 
 ## 0.3.0 — 2026-11-07
 

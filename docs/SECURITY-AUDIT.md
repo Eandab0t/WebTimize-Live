@@ -151,6 +151,9 @@ On 2026-11-10 the current 0.3.0 suite was rerun without changing audit findings:
 On 2026-11-30 the suite was rerun without changing audit findings:
 `npm test` reported **102 tests, 102 pass, 0 failed**.
 
+On 2026-12-04 the suite was rerun without changing audit findings:
+`npm test` reported **104 tests, 104 pass, 0 failed**.
+
 ## Remaining risk
 
 - `storage.sync` can leave the device (L-2).

@@ -46,8 +46,8 @@ async load completes.
 After the fixes, `npm run browser:readiness` passed all nine checks again on Chrome
 157.0.8103.39: extension loaded, stylesheet applied, setting reached the page, disable removed it,
 re-enable restored it, and the MV3 worker restarted. The suite had **90 tests at that 0.2.0 checkpoint**, including
-popup status/label markup checks. The current 0.3.0 baseline is **102 tests**; `npm test` must report
-zero failures, and the latest recorded run (2026-11-30) reported 102 tests, 102 passed, 0 failed. A
+popup status/label markup checks. The current 0.3.0 baseline is **104 tests**; `npm test` must report
+zero failures, and the latest recorded run (2026-12-04) reported 104 tests, 104 passed, 0 failed. A
 2026-11-07 readiness rerun after that markup change also passed 9/9 on the same Chrome build. `npm run browser:options` also passed: the
 options page loaded enabled controls and clicking the site switch on an excepted site cleared the
 exception without adding a per-site override. The local-only evidence is
@@ -406,7 +406,15 @@ Existing local modifications elsewhere in the worktree were preserved.
   high-contrast test was run. Keyboard focus and outlines were checked.
 - No CPU/network throttling, memory measurement or first-paint performance claim is made.
 - No payment, login, account settings or ad interaction was performed.
-- Chrome 157 on Windows only; Firefox, Safari, macOS and Linux are unverified.
+- The real-site audit is Chrome on Windows only (157.0.8103.39 for the measurements above; the
+  2026-12-01 rerun used 158.0.8127.91). The Firefox MV3 build is verified only by the local
+  fixture harness: 8/8 checks on Firefox 159.0.1, Windows, headless against a local `127.0.0.1`
+  fixture — temporary add-on install, content-script profile CSS, popup site resolution and
+  storage reaction, pause clearing, one dynamic DNR rule blocking one fixture request, and
+  desktop plus narrow options rendering without horizontal overflow. Real-site Firefox rendering
+  and selector behavior, signed-in state, AMO signing and packaging, the ~500 px native minimum
+  that clamps the narrow options window, non-Windows platforms, Safari and other Firefox
+  versions remain unverified.
 - Campaign mobile functional testing relies on the direct `/play` route; the outer mobile preroll
   remains a site behavior that this extension does not attempt to control.
 - Full-resolution captures and raw audit JSON are local-only under `__development/experiments/`; the curated
