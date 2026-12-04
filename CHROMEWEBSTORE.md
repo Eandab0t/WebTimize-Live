@@ -115,5 +115,5 @@ The extension stores user preferences in `chrome.storage.sync`: global feature d
 - Sites may change their markup; users can pause the extension or disable individual features.
 - Cross-origin iframe content and creatives using ordinary first-party markup are not guaranteed to be changed.
 - The extension has no remote profile download or remote code path.
-- The privacy policy URL, contact email, final store screenshots, and signed submission ZIP must be completed before submission.
+- The signed submission ZIP and store review remain; the privacy policy URL, contact email and store screenshots are recorded above.
 
