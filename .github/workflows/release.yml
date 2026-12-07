@@ -40,7 +40,7 @@ jobs:
           pwsh -NoProfile -File scripts/package-extension.ps1 -Browser firefox -ForSubmission
 
       - name: Write package checksums
-        run: sha256sum dist/*.zip > dist/SHA256SUMS
+        run: (cd dist && sha256sum *.zip > SHA256SUMS)
 
       - name: Validate submission archive contents
         run: |
