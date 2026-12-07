@@ -59,3 +59,28 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: gh release upload "$RELEASE_TAG" dist/*.zip dist/SHA256SUMS --clobber
+
+      - name: Verify the release downloads and installs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          cd "$work"
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir . --clobber
+          ls -l
+          sha256sum -c SHA256SUMS
+          for browser in chrome firefox; do
+            unzip -q "WebTimize-Live-${RELEASE_TAG}-${browser}.zip" -d "$browser"
+            BROWSER="$browser" TAG="${RELEASE_TAG#v}" node -e '
+              const fs = require("node:fs");
+              const manifest = JSON.parse(fs.readFileSync(`${process.env.BROWSER}/manifest.json`, "utf8"));
+              const expected = ["storage", "activeTab", "declarativeNetRequest"];
+              if (manifest.manifest_version !== 3) throw new Error(`${process.env.BROWSER}: manifest_version ${manifest.manifest_version}`);
+              if (manifest.version !== process.env.TAG) throw new Error(`${process.env.BROWSER}: version ${manifest.version}`);
+              if (JSON.stringify(manifest.permissions) !== JSON.stringify(expected)) throw new Error(`${process.env.BROWSER}: permissions ${JSON.stringify(manifest.permissions)}`);
+              console.log(`${process.env.BROWSER}: manifest_version ${manifest.manifest_version}, version ${manifest.version}, permissions ${JSON.stringify(manifest.permissions)}`);
+            '
+          done
