@@ -15,14 +15,15 @@
 The same full audit was rerun against the built `dist/chrome` package on Chrome 158.0.8127.91
 after the harness stopped loading the repository root. It passed **168/168 checks with 0 failures**;
 the separate readiness check passed **9/9**, and the options exception-clearing check passed. This
-is current validation evidence, while the dated measurements below remain historical context. Raw
-receipts and captures remain local-only under `__development/experiments/`.
+was current validation evidence on 2026-12-01, while the dated measurements below remain historical
+context. Raw receipts and captures remain local-only under `__development/experiments/`.
 
 The multi-profile fixture probe also passed **11/11 checks** after its local server switched from a
 fixed port to an ephemeral port, preventing unrelated stale listeners from serving the wrong page.
 
 The disposable Firefox 159.0.1 popup harness passed **8/8 checks** against the generated Firefox
-build, including temporary installation, popup/settings behavior, DNR blocking, and options layout.
+build on 2026-12-01, including temporary installation, popup/settings behavior, DNR blocking, and
+options layout; the 2026-12-04 complex-fixture rerun passed **24/24**.
 
 A subsequent code audit found settings, CSS-validation and DNR-scoping defects that the browser
 run did not exercise. They are listed in the post-validation section below; the historical 168/168
@@ -404,11 +405,14 @@ Existing local modifications elsewhere in the worktree were preserved.
 - Zoom was emulated through device metrics, not driven through Chrome's native zoom UI.
 - No screen reader, full accessibility-tree semantics, reduced-motion, forced-colors or
   high-contrast test was run. Keyboard focus and outlines were checked.
-- No CPU/network throttling, memory measurement or first-paint performance claim is made.
+- This real-site audit made no CPU/network throttling, memory or first-paint performance claim. The
+  deterministic fixture harness separately records CDP task, script, layout, style-recalculation and
+  JS-heap metrics for enabled and disabled runs.
 - No payment, login, account settings or ad interaction was performed.
 - The real-site audit is Chrome on Windows only (157.0.8103.39 for the measurements above; the
   2026-12-01 rerun used 158.0.8127.91). The Firefox MV3 build is verified only by the local
-  fixture harness: 8/8 checks on Firefox 159.0.1, Windows, headless against a local `127.0.0.1`
+  fixture harness: 8/8 checks on the 2026-11-07 run and 24/24 on the 2026-12-04 complex-fixture
+  rerun, on Firefox 159.0.1, Windows, headless against a local `127.0.0.1`
   fixture — temporary add-on install, content-script profile CSS, popup site resolution and
   storage reaction, pause clearing, one dynamic DNR rule blocking one fixture request, and
   desktop plus narrow options rendering without horizontal overflow. Real-site Firefox rendering

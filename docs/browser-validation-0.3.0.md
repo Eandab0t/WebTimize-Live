@@ -7,7 +7,7 @@ sessions against a controlled loopback fixture, not manifest validation alone. T
 receipts are [live-030-chrome.json](../evidence/live-030-chrome.json) and
 [live-030-firefox.json](../evidence/live-030-firefox.json).
 
-## Current readiness rerun
+## Readiness rerun — 2026-12-01
 
 On 2026-12-01, Chrome 158.0.8127.91 reran the built `dist/chrome` package through
 `npm run browser:readiness`: **9/9 checks passed**. The run confirmed extension loading, stylesheet
@@ -16,10 +16,11 @@ and post-restart styling. This is a current readiness smoke check, not a replace
 Chrome/Firefox fixture validation above; its raw receipt remains local-only under
 `__development/experiments/browser-readiness/`.
 
-The disposable Firefox 159.0.1 validation harness also passed **8/8 checks**, including temporary
+The 2026-11-07 Firefox 159.0.1 validation harness passed **8/8 checks**, including temporary
 add-on installation, content-script behavior, popup storage changes, sparse pause clearing, DNR
 blocking, and desktop/narrow options rendering. Its receipt remains local-only under
-`__development/experiments/popup-check/`.
+`__development/experiments/popup-check/`. The 2026-12-04 complex-fixture rerun passed **24/24**
+Firefox checks and **37/37** Chrome checks; current counts and measured overhead are in the README.
 
 ## Environment
 

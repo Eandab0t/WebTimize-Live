@@ -1,6 +1,6 @@
 {
   "name": "webtim-live",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "private": true,
   "license": "MIT",
   "description": "Local-first Chrome and Firefox extension for tested, site-specific page cleanup and layout recovery.",

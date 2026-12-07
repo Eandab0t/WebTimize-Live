@@ -11,6 +11,14 @@ It is part of the [WebTimize suite](https://github.com/Eandab0t/WebTimize):
 [Inspector](https://github.com/Eandab0t/WebTimize-Inspector) audits the result. Live can be used
 on its own.
 
+## Install from a release
+
+Each release attaches `WebTimize-Live-v1.0.0-chrome.zip` and `WebTimize-Live-v1.0.0-firefox.zip`.
+Unzip the archive for your browser and load the unzipped folder: **Chrome** uses
+`chrome://extensions` and **Load unpacked**; **Firefox 142+** uses
+`about:debugging#/runtime/this-firefox` and **Load Temporary Add-on** on the folder's `manifest.json`.
+The archives are the same builds the development section below produces.
+
 ## Build and install for development
 
 The extension is one source tree with one small browser adapter. `npm run build` writes a Chrome
@@ -211,6 +219,27 @@ page in a real Firefox window and options at Firefox's 500 px minimum window wid
 open a toolbar panel, so that is not a claim that the actual Firefox toolbar popup was photographed.
 Curated screenshots are in
 [evidence](evidence); the full local-only set is under `__development/experiments/popup-check/`.
+
+On 2026-12-04, Chrome 158.0.8127.108 passed all 37 checks and Firefox 159.0.1 passed all 24.
+Those runs also load the suite's three deterministic complex fixtures — a JS-heavy SPA, a canvas
+game and a media-heavy dynamic-DOM page — and run each fixture's own `__labChecks()`. Every
+self-check passed with Live active and with Live disabled; the fixture promo and layout changes were
+restored when Live was disabled; and Live introduced no page exception or console error.
+
+Enabled-vs-disabled CDP measurements were sampled nine times per fixture and state (three harness
+runs, three samples each). Median task time, JS heap and DOM nodes:
+
+| Fixture | Task time enabled / disabled | JS heap enabled / disabled | DOM nodes enabled / disabled |
+| --- | ---: | ---: | ---: |
+| JS-heavy SPA | 24.56 / 24.07 ms | 1,382,020 / 1,369,272 B | 114 / 112 |
+| Canvas game | 23.82 / 22.91 ms | 1,392,840 / 1,380,092 B | 85 / 83 |
+| Media-heavy dynamic DOM | 51.72 / 51.52 ms | 1,386,084 / 1,373,344 B | 597 / 595 |
+
+Across the nine samples the aggregate median task-time difference was at most 0.91 ms (individual
+run medians differed by at most 1.1 ms), and the heap difference was 12.7 KB (the injected `<style>`
+element and its rule text, two extra DOM nodes). Navigation timing was too variable across runs to
+attribute a difference, so no load-time claim is made. These are synthetic headless-Chrome lab
+observations, not field data; the raw samples are in the local harness receipts.
 
 The older headed-Chrome Coolmath harness remains in `scripts/browser/`. Chrome 137+ ignores
 `--load-extension` in branded builds, so `readiness.js` and `sweep.js` load the built `dist/chrome`

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "WebTimize Live",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "description": "Local-first Chrome and Firefox extension for tested, site-specific page cleanup and layout recovery.",
   "permissions": ["storage", "activeTab", "declarativeNetRequest"],
   "host_permissions": [

@@ -191,8 +191,12 @@ clone; it exists on the machine that ran the sweep. Re-run the two scripts to re
 - The game route was not tested, so the profile's game-page behaviour remains unverified.
 - Mobile/tablet widths (below 1024 px, where the layout rule is inert) and browser zoom were not
   part of this sweep.
-- No dynamic-content test: no SPA transition, infinite scroll, or post-load DOM mutation.
-- No CPU or network throttling, no first-paint timing, no focus/scroll side effects measured.
+- This sweep had no dynamic-content test: no SPA transition, infinite scroll, or post-load DOM
+  mutation. The deterministic fixture harness now covers an SPA, a canvas game and a media-heavy
+  dynamic-DOM page with each page's own scripted checks.
+- This sweep did not measure CPU or network throttling, first-paint timing, memory, or focus/scroll
+  side effects. The fixture harness now records CDP task, script, layout and JS-heap metrics for
+  enabled and disabled runs.
 - Chrome 157 on Windows only; rendering on macOS, Linux, Firefox or Safari is unverified.
 - Screenshots are visual evidence, not pixel diffs; the site can change at any time.
 - **Out of scope:** WebTimize Compressor. Its browser validation (original vs optimized rendering,

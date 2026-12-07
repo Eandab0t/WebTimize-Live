@@ -68,6 +68,122 @@ async function resumePopup(popup) {
   });
 }
 
+const COMPLEX_SPECS = [
+  {
+    key: 'spa', title: 'JS-heavy SPA', fixture: 'spa', cleanup: '#sidebarPromo',
+    layout: '.wrap', layoutOff: '980px', ready: 'Boolean(document.querySelector("#newTrip"))'
+  },
+  {
+    key: 'canvas', title: 'Canvas game', fixture: 'canvas', cleanup: '#sideAd',
+    ready: 'Boolean(document.querySelector("#board"))'
+  },
+  {
+    key: 'media', title: 'Media-heavy dynamic DOM', fixture: 'media', cleanup: '#overlayAd',
+    layout: '.layout', layoutOff: '1180px', ready: 'document.querySelector("#player")?.readyState >= 1 && document.querySelector("#audio")?.readyState >= 1'
+  }
+];
+
+function median(values) {
+  const sorted = values.filter((value) => Number.isFinite(value)).sort((a, b) => a - b);
+  if (!sorted.length) return null;
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+function round(value, places = 3) {
+  return Number.isFinite(value) ? Math.round(value * 10 ** places) / 10 ** places : value;
+}
+
+async function samplePage(browser, url, liveExpected) {
+  const page = await openPage(browser, 'about:blank', { width: 1200, height: 800 });
+  try {
+    await page.send('Performance.enable');
+    await page.navigate(url);
+    await page.settle(600);
+    await waitFor(() => page.evaluate(`(() => {
+      const style = document.getElementById('webtim-live-style');
+      return ${liveExpected} ? Boolean(style) : !style;
+    })()`), { timeout: 10000, label: `${liveExpected ? 'Live stylesheet' : 'no Live stylesheet'} on ${url}` });
+    const { metrics } = await page.send('Performance.getMetrics');
+    const values = Object.fromEntries(metrics.map((item) => [item.name, item.value]));
+    const nav = await page.evaluate(`(() => {
+      const entry = performance.getEntriesByType('navigation')[0];
+      return entry ? { domContentLoadedMs: entry.domContentLoadedEventEnd, loadMs: entry.loadEventEnd } : {};
+    })()`);
+    return {
+      taskMs: round(values.TaskDuration * 1000),
+      scriptMs: round(values.ScriptDuration * 1000),
+      layoutMs: round(values.LayoutDuration * 1000),
+      recalcStyleMs: round(values.RecalcStyleDuration * 1000),
+      heapBytes: values.JSHeapUsedSize || 0,
+      nodes: values.Nodes || 0,
+      ...nav
+    };
+  } finally {
+    page.close();
+  }
+}
+
+async function verifyComplexFixture({ browser, worker, spec, url, clean, setSettings, check }) {
+  await setSettings(browser, worker, clean);
+  const page = await openPage(browser, url, { width: 1200, height: 800 });
+  try {
+    await waitFor(() => page.evaluate('typeof window.__labChecks === "function"'), { timeout: 10000, label: `${spec.title} self-checks` });
+    await waitFor(() => page.evaluate(spec.ready), { timeout: 10000, label: `${spec.title} ready` });
+    await waitFor(() => page.evaluate(`getComputedStyle(document.querySelector(${JSON.stringify(spec.cleanup)})).display === 'none'`), {
+      timeout: 10000, label: `${spec.title} cleanup`
+    });
+    check(`${spec.title}: Live hides the fixture promo`, true, spec.cleanup);
+    if (spec.layout) {
+      const applied = await page.evaluate(`getComputedStyle(document.querySelector(${JSON.stringify(spec.layout)})).maxWidth`);
+      check(`${spec.title}: Live applies the layout rule`, applied === 'none', `max-width=${applied}`);
+    }
+
+    await setSettings(browser, worker, { ...clean, enabled: false });
+    await waitFor(() => page.evaluate(`(() => {
+      const element = document.querySelector(${JSON.stringify(spec.cleanup)});
+      return Boolean(element) && getComputedStyle(element).display !== 'none' && !document.getElementById('webtim-live-style');
+    })()`), { timeout: 10000, label: `${spec.title} cleanup restored` });
+    check(`${spec.title}: cleanup is reversible on the live DOM`, true);
+    if (spec.layout) {
+      const restored = await page.evaluate(`getComputedStyle(document.querySelector(${JSON.stringify(spec.layout)})).maxWidth`);
+      check(`${spec.title}: layout is reversible on the live DOM`, restored === spec.layoutOff, `max-width=${restored}`);
+    }
+
+    await setSettings(browser, worker, clean);
+    await waitFor(() => page.evaluate(`getComputedStyle(document.querySelector(${JSON.stringify(spec.cleanup)})).display === 'none'`), {
+      timeout: 10000, label: `${spec.title} cleanup re-applied`
+    });
+    const failuresBefore = page.failures.length;
+    const consoleBefore = page.console.filter((entry) => entry.type === 'error').length;
+    const enabledChecks = await page.evaluate('window.__labChecks()');
+    const enabledFailed = enabledChecks.filter((item) => !item.pass);
+    check(`${spec.title}: fixture self-checks pass with Live active`, enabledFailed.length === 0,
+      enabledFailed.map((item) => `${item.name}${item.detail ? `: ${item.detail}` : ''}`).join('; ') || `${enabledChecks.length}/${enabledChecks.length}`);
+    const newFailures = page.failures.slice(failuresBefore);
+    const newConsoleErrors = page.console.filter((entry) => entry.type === 'error').slice(consoleBefore);
+    check(`${spec.title}: Live adds no uncaught page error`, newFailures.length === 0 && newConsoleErrors.length === 0,
+      [...newFailures, ...newConsoleErrors.map((entry) => entry.text)].join(' | ') || 'none');
+
+    await setSettings(browser, worker, { ...clean, enabled: false });
+    await page.navigate(url);
+    await waitFor(() => page.evaluate('typeof window.__labChecks === "function"'), { timeout: 10000, label: `${spec.title} off self-checks` });
+    await waitFor(() => page.evaluate(spec.ready), { timeout: 10000, label: `${spec.title} off ready` });
+    const offFailuresBefore = page.failures.length;
+    const offConsoleBefore = page.console.filter((entry) => entry.type === 'error').length;
+    const offChecks = await page.evaluate('window.__labChecks()');
+    const offFailed = offChecks.filter((item) => !item.pass);
+    check(`${spec.title}: fixture self-checks pass with Live off`, offFailed.length === 0,
+      offFailed.map((item) => `${item.name}${item.detail ? `: ${item.detail}` : ''}`).join('; ') || `${offChecks.length}/${offChecks.length}`);
+    const offFailures = page.failures.slice(offFailuresBefore);
+    const offConsoleErrors = page.console.filter((entry) => entry.type === 'error').slice(offConsoleBefore);
+    check(`${spec.title}: no page error while Live is off`, offFailures.length === 0 && offConsoleErrors.length === 0,
+      [...offFailures, ...offConsoleErrors.map((entry) => entry.text)].join(' | ') || 'none');
+  } finally {
+    page.close();
+  }
+}
+
 async function main() {
   if (!CHROME) throw new Error('Google Chrome was not found');
   fs.mkdirSync(OUT, { recursive: true });
@@ -171,6 +287,42 @@ async function main() {
     await fixturePage.settle(500);
     const afterNetwork = await fixturePage.evaluate(`Boolean(window.__adLoaded)`);
     check('DNR rule is installed and blocks the fixture script', beforeNetwork === true && rules.length > 0 && afterNetwork === false, `before=${beforeNetwork}, rules=${rules.length}, after=${afterNetwork}`);
+
+    evidence.complexFixtures = { available: fixture.complexAvailable, fixtures: fixture.fixtures };
+    if (fixture.complexAvailable) {
+      for (const spec of COMPLEX_SPECS) {
+        await verifyComplexFixture({ browser, worker, spec, url: fixture.fixtures[spec.fixture], clean, setSettings, check });
+      }
+
+      const measurements = {};
+      for (const spec of COMPLEX_SPECS) {
+        const url = fixture.fixtures[spec.fixture];
+        const samples = { enabled: [], disabled: [] };
+        for (let run = 1; run <= 3; run += 1) {
+          for (const state of ['enabled', 'disabled']) {
+            await setSettings(browser, worker, state === 'enabled' ? clean : { ...clean, enabled: false });
+            samples[state].push(await samplePage(browser, url, state === 'enabled'));
+          }
+        }
+        const keys = ['taskMs', 'scriptMs', 'layoutMs', 'recalcStyleMs', 'heapBytes', 'nodes', 'domContentLoadedMs', 'loadMs'];
+        const medians = { enabled: {}, disabled: {} };
+        const delta = {};
+        for (const key of keys) {
+          medians.enabled[key] = median(samples.enabled.map((sample) => sample[key]));
+          medians.disabled[key] = median(samples.disabled.map((sample) => sample[key]));
+          delta[key] = Number.isFinite(medians.enabled[key]) && Number.isFinite(medians.disabled[key])
+            ? round(medians.enabled[key] - medians.disabled[key])
+            : null;
+        }
+        measurements[spec.key] = { title: spec.title, url, runs: samples, medians, delta };
+        check(`${spec.title}: enabled/disabled overhead measured over 3 runs`,
+          samples.enabled.length === 3 && samples.disabled.length === 3 && Number.isFinite(delta.taskMs) && medians.enabled.heapBytes > 0,
+          `task ${medians.enabled.taskMs}/${medians.disabled.taskMs} ms · script ${medians.enabled.scriptMs}/${medians.disabled.scriptMs} ms · heap ${medians.enabled.heapBytes}/${medians.disabled.heapBytes} B`);
+      }
+      evidence.measurements = measurements;
+    } else {
+      console.log('SKIP  complex fixtures: Lab fixtures were not found');
+    }
 
     await setSettings(browser, worker, { ...clean, sites: { [TEST_DOMAIN]: { enabled: false } } });
     const blank = await openPage(browser, 'about:blank', { width: 1200, height: 800 });

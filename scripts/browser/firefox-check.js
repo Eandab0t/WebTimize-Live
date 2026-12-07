@@ -149,6 +149,22 @@ class Driver {
   }
 }
 
+async function applySettings(driver, popupHandle, fixtureHandle, settings) {
+  await driver.switchWindow(popupHandle);
+  await driver.executeAsync(`
+    const done = arguments[arguments.length - 1];
+    browser.storage.sync.set({ webtimSettings: arguments[0] }).then(() => done(true), (error) => done(String(error)));
+  `, [settings]);
+  await driver.switchWindow(fixtureHandle);
+}
+
+async function runFixtureChecks(driver) {
+  return driver.executeAsync(`
+    const done = arguments[arguments.length - 1];
+    window.__labChecks().then(done, (error) => done([{ name: 'fixture self-check threw', pass: false, detail: String(error) }]));
+  `);
+}
+
 async function main() {
   if (!fs.existsSync(FIREFOX)) throw new Error(`Firefox not found at ${FIREFOX}`);
   if (!fs.existsSync(GECKODRIVER)) throw new Error(`geckodriver not found at ${GECKODRIVER}`);
@@ -304,6 +320,64 @@ async function main() {
     await new Promise((resolve) => setTimeout(resolve, 500));
     const afterNetwork = await driver.execute(`return Boolean(window.__adLoaded);`);
     check('Firefox DNR rule blocks the fixture script', beforeNetwork === true && Number(rules) > 0 && afterNetwork === false, `before=${beforeNetwork}, rules=${rules}, after=${afterNetwork}`);
+
+    const complex = [
+      { title: 'JS-heavy SPA', url: fixture.fixtures.spa, cleanup: '#sidebarPromo', layout: '.wrap', layoutOff: '980px', ready: 'Boolean(document.querySelector("#newTrip"))' },
+      { title: 'Canvas game', url: fixture.fixtures.canvas, cleanup: '#sideAd', ready: 'Boolean(document.querySelector("#board"))' },
+      { title: 'Media-heavy dynamic DOM', url: fixture.fixtures.media, cleanup: '#overlayAd', layout: '.layout', layoutOff: '1180px', ready: 'document.querySelector("#player")?.readyState >= 1 && document.querySelector("#audio")?.readyState >= 1' }
+    ];
+    evidence.complexFixtures = { available: fixture.complexAvailable };
+    if (fixture.complexAvailable) {
+      for (const spec of complex) {
+        await applySettings(driver, popupHandle, fixtureHandle, clean);
+        await driver.navigate(spec.url);
+        await waitFor(() => driver.execute('return typeof window.__labChecks === "function";'), { label: `${spec.title} self-checks` });
+        await waitFor(() => driver.execute(`return ${spec.ready};`), { label: `${spec.title} ready` });
+        await waitFor(() => driver.execute(`
+          const element = document.querySelector(arguments[0]);
+          return Boolean(element && getComputedStyle(element).display === 'none');
+        `, [spec.cleanup]), { label: `${spec.title} cleanup` });
+        check(`${spec.title}: Firefox hides the fixture promo`, true, spec.cleanup);
+        if (spec.layout) {
+          const applied = await driver.execute(`return getComputedStyle(document.querySelector(arguments[0])).maxWidth;`, [spec.layout]);
+          check(`${spec.title}: Firefox applies the layout rule`, applied === 'none', `max-width=${applied}`);
+        }
+
+        await applySettings(driver, popupHandle, fixtureHandle, { ...clean, enabled: false });
+        await waitFor(() => driver.execute(`
+          const element = document.querySelector(arguments[0]);
+          return Boolean(element) && getComputedStyle(element).display !== 'none'
+            && !document.getElementById('webtim-live-style');
+        `, [spec.cleanup]), { label: `${spec.title} cleanup restored` });
+        check(`${spec.title}: Firefox cleanup is reversible on the live DOM`, true);
+        if (spec.layout) {
+          const restored = await driver.execute(`return getComputedStyle(document.querySelector(arguments[0])).maxWidth;`, [spec.layout]);
+          check(`${spec.title}: Firefox layout is reversible on the live DOM`, restored === spec.layoutOff, `max-width=${restored}`);
+        }
+
+        await applySettings(driver, popupHandle, fixtureHandle, clean);
+        await waitFor(() => driver.execute(`
+          const element = document.querySelector(arguments[0]);
+          return Boolean(element && getComputedStyle(element).display === 'none');
+        `, [spec.cleanup]), { label: `${spec.title} cleanup re-applied` });
+        const enabledChecks = await runFixtureChecks(driver);
+        const enabledFailed = enabledChecks.filter((item) => !item.pass);
+        check(`${spec.title}: Firefox fixture self-checks pass with Live active`, enabledFailed.length === 0,
+          enabledFailed.map((item) => `${item.name}${item.detail ? `: ${item.detail}` : ''}`).join('; ') || `${enabledChecks.length}/${enabledChecks.length}`);
+
+        await applySettings(driver, popupHandle, fixtureHandle, { ...clean, enabled: false });
+        await driver.navigate(spec.url);
+        await waitFor(() => driver.execute('return typeof window.__labChecks === "function";'), { label: `${spec.title} off self-checks` });
+        await waitFor(() => driver.execute(`return ${spec.ready};`), { label: `${spec.title} off ready` });
+        const offChecks = await runFixtureChecks(driver);
+        const offFailed = offChecks.filter((item) => !item.pass);
+        check(`${spec.title}: Firefox fixture self-checks pass with Live off`, offFailed.length === 0,
+          offFailed.map((item) => `${item.name}${item.detail ? `: ${item.detail}` : ''}`).join('; ') || `${offChecks.length}/${offChecks.length}`);
+      }
+      await applySettings(driver, popupHandle, fixtureHandle, clean);
+    } else {
+      console.log('SKIP  complex fixtures: Lab fixtures were not found');
+    }
 
     const optionsHandle = await driver.newWindow();
     await driver.switchWindow(optionsHandle);
