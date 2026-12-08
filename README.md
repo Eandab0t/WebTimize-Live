@@ -39,6 +39,9 @@ policy in [CHROMEWEBSTORE.md](CHROMEWEBSTORE.md) before submitting. After comple
 metadata, use `-ForSubmission`; it rejects the package if required-contact or URL placeholders
 remain:
 
+The current Chrome, Firefox, and Edge publication boundary is recorded in
+[documents/BROWSER-STORE-SUBMISSION.md](documents/BROWSER-STORE-SUBMISSION.md).
+
 ```powershell
 powershell -NoProfile -File scripts/package-extension.ps1 chrome -ForSubmission
 ```
