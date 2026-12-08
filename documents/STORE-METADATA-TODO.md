@@ -1,6 +1,6 @@
 # Live store metadata — pending owner values
 
-Status: **PROVIDED by owner on 2026-11-11 — placeholders replaced.**
+Status: **Metadata provided; v1.0.0 marketplace submission remains pending.**
 
 The `[ACTION REQUIRED]` placeholders in `CHROMEWEBSTORE.md`,
 `docs/PRIVACY.md`, and `scripts/package-extension.ps1` are intentional
@@ -23,5 +23,5 @@ placeholder is replaced with a real, owner-approved value.
 - Never invent an email address or URL to satisfy the guard.
 - When the owner provides values, replace the placeholders in the three
   files above, re-run the submission guard, and rebuild both ZIPs.
-- Screenshots checklist and signed-ZIP checklist live with the store
-  listing preparation; both remain pending alongside these values.
+- The v1.0.0 GitHub release packages and screenshots exist. Re-run the submission packaging guard,
+  verify the exact store ZIPs, and complete marketplace submission only after owner review.

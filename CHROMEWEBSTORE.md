@@ -1,6 +1,6 @@
 # Chrome Web Store Listing — WebTimize Live
 
-> Last Updated: 2026-11-11
+> Last Updated: 2026-12-07
 > Status: Draft — contact, policy URL, and screenshots complete; signed store ZIP still requires completion.
 
 ## Store Listing
@@ -105,7 +105,7 @@ The extension stores user preferences in `chrome.storage.sync`: global feature d
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| 0.3.0 | 2026-11-09 | Tested site-specific cleanup and layout recovery, reversible controls, profile diagnostics, Chrome/Firefox builds, and narrow supported-site access. | Draft |
+| 1.0.0 | 2026-12-07 | Published GitHub release with Chrome and Firefox packages, tested site-specific cleanup and layout recovery, reversible controls, profile diagnostics, and narrow supported-site access. | Draft — marketplace submission pending |
 
 ## Review Notes
 
