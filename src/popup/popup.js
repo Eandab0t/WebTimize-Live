@@ -80,9 +80,11 @@ function render() {
   elements.siteNote.textContent = view.siteNote;
   elements.siteNote.hidden = view.mode === "inherit";
 
-  elements.siteModeInherit.checked = view.mode === "inherit";
-  elements.siteModeEnabled.checked = view.mode === "enabled";
-  elements.siteModePaused.checked = view.mode === "paused" || view.mode === "excepted";
+  elements.siteModeInherit.checked = view.siteMode === "inherit";
+  // "Enable" clears a pause or exception; it never stays selected after the save, so the radio
+  // reflects the stored choice (Inherit) once the site is no longer paused.
+  elements.siteModeEnabled.checked = false;
+  elements.siteModePaused.checked = view.siteMode === "paused" || view.siteMode === "excepted";
   for (const input of document.querySelectorAll('input[name="siteMode"]')) input.disabled = !ready;
 
   elements.cleanupToggle.checked = view.cleanupOn;
