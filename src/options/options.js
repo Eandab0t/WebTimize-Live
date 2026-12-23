@@ -20,6 +20,7 @@ const elements = {
 let settings = settingsApi.normalize(settingsApi.DEFAULT_SETTINGS);
 let profiles = [];
 let flashTimer;
+let focusFallback = "";
 
 function flash(message, failed = false) {
   elements.saveState.textContent = message;
@@ -49,7 +50,7 @@ function persist(next) {
   return writeQueue;
 }
 
-function toggle(checked, label, onChange, disabled = false) {
+function toggle(checked, label, onChange, disabled = false, focusKey = "") {
   const wrapper = document.createElement("label");
   wrapper.className = "switch";
   const input = document.createElement("input");
@@ -58,6 +59,7 @@ function toggle(checked, label, onChange, disabled = false) {
   input.disabled = disabled;
   input.setAttribute("aria-label", label);
   input.addEventListener("change", () => onChange(input.checked));
+  if (focusKey) input.dataset.focusKey = focusKey;
   const slider = document.createElement("span");
   slider.className = "slider";
   wrapper.append(input, slider);
@@ -69,6 +71,7 @@ function featureRow(profile, view, key, label) {
   const wrapper = document.createElement("label");
   const input = document.createElement("input");
   input.type = "checkbox";
+  input.dataset.focusKey = `site:${view.key}:${key}`;
   input.checked = Boolean(available && view[`${key}On`]);
   input.disabled = !available;
   input.addEventListener("change", () => {
@@ -116,7 +119,7 @@ function renderSites() {
 
     row.append(copy, toggle(view.active, `Enable ${profile.name}`, (checked) => {
       persist(settingsApi.setSite(settings, view.key, { enabled: checked }));
-    }, !settings.enabled));
+    }, !settings.enabled, `site:${view.key}:enabled`));
 
     const features = document.createElement("div");
     features.className = "site-features";
@@ -130,7 +133,10 @@ function renderSites() {
       reset.className = "link-button";
       reset.textContent = "Use defaults";
       reset.setAttribute("aria-label", `Reset ${profile.name} to global defaults`);
+      reset.dataset.focusKey = `site:${view.key}:reset`;
       reset.addEventListener("click", () => {
+        // The button disappears after the reset; keep keyboard focus inside the same site row.
+        focusFallback = `site:${view.key}:cleanup`;
         persist(settingsApi.resetSite(settings, view.key));
         flash("Site reset to defaults");
       });
@@ -191,7 +197,12 @@ function renderExceptions() {
     remove.type = "button";
     remove.textContent = "×";
     remove.setAttribute("aria-label", `Remove ${domain} exception`);
+    remove.dataset.focusKey = `exception:${domain}:remove`;
     remove.addEventListener("click", () => {
+      // The chip disappears; move focus to the next chip or back to the exception input.
+      const index = settings.exceptions.indexOf(domain);
+      const next = settings.exceptions[index + 1] || settings.exceptions[index - 1];
+      focusFallback = next ? `exception:${next}:remove` : "exceptionInput";
       persist(settingsApi.removeException(settings, domain));
     });
     chip.append(remove);
@@ -212,7 +223,26 @@ function enableControls() {
   ]) element.disabled = false;
 }
 
+function focusKeyOf(element) {
+  if (!element || element === document.body) return "";
+  if (element.dataset?.focusKey) return element.dataset.focusKey;
+  if (element.id) return element.id;
+  return "";
+}
+
+function restoreFocus(key) {
+  if (!key) return;
+  const target = [...document.querySelectorAll("[data-focus-key]")].find((node) => node.dataset.focusKey === key)
+    || document.getElementById(key);
+  if (target && !target.disabled) target.focus({ preventScroll: true });
+}
+
+// Lists are rebuilt with replaceChildren() on every settings change, which drops focus to BODY.
+// Remember the focused control by a stable key and restore it after the rebuild.
 function render() {
+  const activeKey = focusKeyOf(document.activeElement);
+  const fallback = focusFallback;
+  focusFallback = "";
   elements.globalToggle.checked = settings.enabled;
   elements.defaultCleanup.checked = settings.features.cleanup;
   elements.defaultLayout.checked = settings.features.layout;
@@ -220,6 +250,8 @@ function render() {
   renderSites();
   renderDiagnostics();
   renderExceptions();
+  if (activeKey) restoreFocus(activeKey);
+  else if (fallback) restoreFocus(fallback);
 }
 
 elements.globalToggle.addEventListener("change", () => {
@@ -285,5 +317,7 @@ async function init() {
 
 init().catch((error) => {
   console.warn("WebTimize Live options:", error);
+  // Controls are disabled until init succeeds; enable them so settings that did load stay usable.
+  enableControls();
   flash("Could not load settings", true);
 });

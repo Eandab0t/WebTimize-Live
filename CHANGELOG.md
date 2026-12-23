@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Popup site behavior while global protection is off** (#3): the popup radios now show the stored
+  site choice (Inherit for a site with no pause/exception, Disable for a paused or excepted site)
+  instead of leaving all three unchecked. The site note says that global protection is off and that
+  turning it on applies the site.
+- **Options page layout at narrow widths** (#9): grid children can shrink, the exception form wraps,
+  and long exception chips wrap inside the panel instead of overflowing it.
+- **Options page keyboard focus** (#10): toggling a site, changing a site feature, resetting a site
+  or removing an exception keeps focus on the matching control (or the next chip / exception input)
+  instead of dropping it to the page body.
+
+### Verified
+
+- `npm test` on 2026-12-23: 106 passed, 0 failed.
+
 ## 1.0.0 — 2026-12-07
 
 ### Added

@@ -61,6 +61,27 @@ test("global protection off is distinct from a site pause", () => {
   assert.equal(view.active, false);
   assert.equal(view.statusText, "Global off");
   assert.equal(view.mode, "global-off");
+  // An inheriting site still reports its stored choice so the popup checks Inherit, not nothing.
+  assert.equal(view.siteMode, "inherit");
+  assert.match(view.siteNote, /Global protection is off/);
+});
+
+test("a paused site under global off keeps the paused choice and does not promise it is active", () => {
+  const paused = settingsApi.setSite(settingsApi.normalize(), "example.com", { enabled: false });
+  const settings = { ...paused, enabled: false };
+  const view = presentation.siteView(profile(), settings, "example.com", now);
+  assert.equal(view.mode, "paused");
+  assert.equal(view.siteMode, "paused");
+  assert.equal(view.active, false);
+  assert.match(view.siteNote, /Global protection is off/);
+});
+
+test("an exception under global off keeps the exception choice", () => {
+  const excepted = settingsApi.addException(settingsApi.normalize(), "example.com");
+  const settings = { ...excepted, enabled: false };
+  const view = presentation.siteView(profile(), settings, "example.com", now);
+  assert.equal(view.mode, "excepted");
+  assert.equal(view.siteMode, "excepted");
 });
 
 test("a feature override is reported without claiming a site enable override", () => {

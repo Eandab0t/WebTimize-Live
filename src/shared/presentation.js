@@ -20,14 +20,19 @@
     const networkAvailable = Boolean(profile.features.network && (profile.networkRules || []).length);
     const pausedBySite = site.overrides.enabled === false;
     const globalOff = !settings.enabled;
-    const mode = site.excepted ? "excepted" : (pausedBySite ? "paused" : (globalOff ? "global-off" : "inherit"));
+    // `siteMode` is the stored site choice (what the popup radios show). `mode` additionally
+    // reports that global protection is off, which no site radio can express on its own.
+    const siteMode = site.excepted ? "excepted" : (pausedBySite ? "paused" : "inherit");
+    const mode = siteMode === "inherit" && globalOff ? "global-off" : siteMode;
     const overrideCount = Object.keys(site.overrides).filter((key) => key !== "enabled").length;
     const siteNote = site.excepted
       ? "A site exception disables Live here. Enabling the site removes it."
       : (pausedBySite
-        ? "This site is paused. Enabling it here leaves other sites unchanged."
+        ? (globalOff
+          ? "This site is paused. Global protection is off, so turn it on for this pause to take effect."
+          : "This site is paused. Enabling it here leaves other sites unchanged.")
         : (globalOff
-          ? "Global protection is off. This site stays unchanged even if enabled here."
+          ? "Global protection is off. Turn it on to apply profiles on this site."
           : "Inheriting global protection and defaults."));
     return {
       supported: true,
@@ -35,6 +40,7 @@
       active: site.enabled,
       excepted: site.excepted,
       paused: !site.enabled,
+      siteMode,
       mode,
       statusText: site.excepted ? "Exception" : (site.enabled ? "Active" : (globalOff ? "Global off" : "Paused")),
       siteNote,
